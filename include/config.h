@@ -4,7 +4,7 @@
 
 static constexpr char FW_VERSION[] = "1.0.0";
 static constexpr int MAX_LEDS = 512;
-static constexpr int PIN_DATA_DEFAULT = 21;
+static constexpr int PIN_DATA_DEFAULT = 4;
 static constexpr int PIN_STATUS = 48;
 static constexpr int PIN_BUTTON = 0;
 static constexpr int PRESET_COUNT = 20;

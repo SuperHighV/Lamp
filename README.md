@@ -8,7 +8,7 @@
 
 | Сигнал | GPIO | Зачем |
 | --- | --- | --- |
-| Данные ленты | 21 | Свободный вывод: не strap, не USB, не UART загрузчика. Меняется в настройках. |
+| Данные ленты | 4 | Край GPIO1–13, удобно паять. Не strap (в отличие от GPIO3) и не штатные I2C/SPI (8–13). Меняется в настройках. |
 | Кнопка | 0 | Штатная BOOT, активный низкий уровень. |
 | Статус | 48 | Штатный WS2812. Цвет режима, не морзянка IP. |
 | USB | 19 / 20 | Нативный USB-CDC. Эти пины не занимать. |
@@ -120,7 +120,7 @@ POST /json/palette   {"id":0,"name":"огонь","stops":[{"p":0,"r":0,"g":0,"b"
 GET  /json/presets
 POST /json/preset    {"id":0,"save":true,"name":"вечер"}   или "load":true, или "delete":true
 GET  /json/config
-POST /json/config    {"w":16,"h":16,"serp":1,"corner":0,"rot":0,"pin":21,"chip":0,"order":0,"ma":1500,"white":0,"tz":180}
+POST /json/config    {"w":16,"h":16,"serp":1,"corner":0,"rot":0,"pin":4,"chip":0,"order":0,"ma":1500,"white":0,"tz":180}
 GET  /json/map?w=16&h=8&serp=1&corner=0&major=0&rot=0&mirror=0
 GET  /json/sched
 POST /json/sched     {"items":[{"en":1,"h":7,"m":30,"act":2,"days":127,"dur":20}]}

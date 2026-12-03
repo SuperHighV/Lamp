@@ -105,7 +105,7 @@ button.acc { background:var(--acc); color:#1a1206; font-weight:650; border:0; }
 <div class="card">
 <label data-i="chip"></label><select id="chip"></select>
 <label data-i="order"></label><select id="order"></select>
-<label data-i="pin"></label><input id="pin" type="number" min="1" max="42" value="21">
+<label data-i="pin"></label><input id="pin" type="number" min="1" max="42" value="4">
 <p class="msg" data-i="pinHint"></p>
 <div class="row">
 <div><label data-i="w"></label><input id="w" type="number" min="1" max="512" value="16"></div>
@@ -161,7 +161,7 @@ const dict = {
     presetName:"Имя пресета", presetSave:"Сохранить в слот", load:"Вызвать", del:"Удалить", empty:"пусто",
     palEdit:"Своя палитра", palSlot:"Слот", palName:"Название", save:"Сохранить",
     light:"Свет", presets:"Пресеты", time:"Время", cfg:"Настройки", otaTab:"Прошивка",
-    chip:"Чип", order:"Порядок цветов", pin:"GPIO данных", pinHint:"По умолчанию GPIO21. Нельзя: 0, 3, 19, 20, 26–32, 43–48.",
+    chip:"Чип", order:"Порядок цветов", pin:"GPIO данных", pinHint:"По умолчанию GPIO4. Нельзя: 0, 3, 19, 20, 26–32, 43–48.",
     w:"Ширина", h:"Высота", major:"Обход", corner:"Первый светодиод", rot:"Поворот",
     serp:"Змейка", mirror:"Зеркало слева направо", white:"Белый канал SK6812",
     ma:"Лимит тока, мА (0 = без лимита)", tz:"Часовой пояс, минуты от UTC",
@@ -191,7 +191,7 @@ const dict = {
     presetName:"Preset name", presetSave:"Save into slot", load:"Recall", del:"Delete", empty:"empty",
     palEdit:"Custom palette", palSlot:"Slot", palName:"Name", save:"Save",
     light:"Light", presets:"Presets", time:"Time", cfg:"Settings", otaTab:"Firmware",
-    chip:"Chip", order:"Color order", pin:"Data GPIO", pinHint:"Default GPIO21. Forbidden: 0, 3, 19, 20, 26–32, 43–48.",
+    chip:"Chip", order:"Color order", pin:"Data GPIO", pinHint:"Default GPIO4. Forbidden: 0, 3, 19, 20, 26–32, 43–48.",
     w:"Width", h:"Height", major:"Wiring", corner:"First LED", rot:"Rotation",
     serp:"Serpentine", mirror:"Mirror left-right", white:"SK6812 white channel",
     ma:"Current limit, mA (0 = none)", tz:"Timezone, minutes from UTC",

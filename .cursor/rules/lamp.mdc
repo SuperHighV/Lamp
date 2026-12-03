@@ -5,10 +5,10 @@ alwaysApply: true
 
 # Lamp
 
-ESP32-S3 SuperMini, 4 МБ flash, без PSRAM. USB-CDC на GPIO19/20. Данные ленты по умолчанию GPIO21, кнопка BOOT GPIO0, статусный WS2812 GPIO48. Не больше 512 светодиодов.
+ESP32-S3 SuperMini, 4 МБ flash, без PSRAM. USB-CDC на GPIO19/20. Данные ленты по умолчанию GPIO4, кнопка BOOT GPIO0, статусный WS2812 GPIO48. Не больше 512 светодиодов.
 
 Не добавлять Matter, BLE, SmartConfig, LittleFS/SPIFFS, ESPAsyncWebServer, FastLED, HTTPS и копию API WLED. Зависимости только Adafruit NeoPixel и ArduinoJson. Слот приложения — 0x1E0000; после сборки смотреть `from 1966080 bytes` и `--flash_size 4MB`.
 
 Менять файлы только по явной задаче. Комментарии — только где неочевидны железо, NVS или протокол.
 
-Пользовательская инструкция: `README.md`. Карта модулей: `docs/architecture.md`.
+Пользовательская инструкция: `README.md`. Карта модулей: `docs/architecture.md`. Репозиторий: https://github.com/SuperHighV/Lamp
