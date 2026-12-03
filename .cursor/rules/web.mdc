@@ -1,0 +1,15 @@
+---
+description: Веб-страницы, JSON API и WebSocket лампы
+globs: web/**/*.html,src/web.cpp,scripts/pack_web.py
+alwaysApply: false
+---
+
+# Веб
+
+Править `web/index.html` и `web/setup.html`. Не править `src/generated/web_gz.cpp`: его собирает `scripts/pack_web.py` перед сборкой.
+
+Тексты интерфейса держать в обоих словарях, `ru` и `en`. Новую строку добавлять в оба.
+
+Команды — `POST /json/state` и соседние JSON-маршруты. `/ws` только рассылает состояние. Кадр сокета отправлять из задачи HTTP (`httpd_queue_work` + `httpd_ws_send_data`) с собственной копией буфера, не из `loop` указателем на общий массив.
+
+Без пароля только портал: `GET /` в режиме `netPortalOpen()` и `POST /setup/*`. Управление, `/json/*` кроме `GET /json/info`, и `POST /update` требуют cookie `sid` или Basic. Пароль по умолчанию не менять в коде молча: `Lamp_mx` / `Led_y_strip_2308`.

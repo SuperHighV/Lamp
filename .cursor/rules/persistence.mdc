@@ -1,0 +1,15 @@
+---
+description: Как писать настройки в NVS и чего не сбрасывать
+globs: src/state.cpp,include/state.h
+alwaysApply: false
+---
+
+# NVS
+
+Писать через `Preferences`: `begin` → `putBytes("cfg", …)` → `end()`. Namespace: `lamp`, `wifi`, `auth`, `pres`, `pals`, `schd`. Блоб короче 4000 байт, magic `0x4C414D50`.
+
+`WiFi.persistent(false)` не убирать. SDK не должен хранить SSID отдельно.
+
+Сброс настроек лампы не чистит `wifi` и `auth`. Долгое нажатие чистит только их и ставит режим портала.
+
+Функции `state*` сами берут мьютекс. Не вызывать `stateFlushNow()` из кода, который уже держит этот мьютекс. Слайдеры писать через `stateFlushPoll` (пауза 1,5 с). Wi-Fi, логин, пресет, палитру и расписание — сразу. При OTA ставить `stateSetIoPaused(true)` до стирания flash.

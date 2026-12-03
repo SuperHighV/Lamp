@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamp</title>
+<style>
+:root { color-scheme: dark; --bg:#101218; --card:#1c2030; --fg:#eceae6; --muted:#9aa0ae; --acc:#e6a23c; --line:#32384c; }
+* { box-sizing: border-box; }
+body { margin:0; font:16px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+main { max-width:520px; margin:0 auto; padding:20px 16px 40px; }
+header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+h1 { font-size:22px; margin:0; }
+button, input { width:100%; font-size:16px; border-radius:12px; border:1px solid var(--line); padding:12px; background:#12141c; color:var(--fg); }
+button { background:var(--acc); color:#1a1206; font-weight:650; border:0; margin-top:10px; }
+button.alt { background:#243044; color:var(--fg); }
+.card { background:var(--card); border-radius:16px; padding:14px; margin-bottom:12px; }
+label { display:block; color:var(--muted); font-size:13px; margin:10px 0 4px; }
+.nets button { text-align:left; background:#12141c; color:var(--fg); border:1px solid var(--line); }
+.msg { color:var(--muted); min-height:1.2em; }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Lamp</h1>
+<button id="lang" type="button" style="width:auto;padding:8px 12px;background:#12141c;color:var(--fg);border:1px solid var(--line)">EN</button>
+</header>
+<p id="lead" class="msg"></p>
+<section class="card">
+<button id="scan" type="button" class="alt"></button>
+<div id="nets" class="nets"></div>
+<label id="lssid">SSID</label>
+<input id="ssid" autocomplete="off">
+<label id="lpass"></label>
+<input id="pass" type="password" autocomplete="off">
+<button id="save" type="button"></button>
+<p id="msg" class="msg"></p>
+</section>
+<section class="card">
+<p id="directLead" class="msg"></p>
+<button id="direct" type="button"></button>
+</section>
+</main>
+<script>
+const dict = {
+  ru: {
+    lead: "Лампа создала свою сеть. Выберите домашний Wi-Fi или останьтесь на лампе.",
+    scan: "Найти сети",
+    pass: "Пароль Wi-Fi",
+    save: "Подключить к этой сети",
+    directLead: "Если лампа не должна входить в домашний Wi-Fi, откройте её интерфейс в этой сети.",
+    direct: "Подключиться напрямую к лампе",
+    saved: "Сохранено. Подключите телефон к домашней сети и откройте http://",
+    directSaved: "Перезагрузка. Снова подключитесь к сети лампы и откройте http://192.168.4.1",
+    scanning: "Поиск…",
+    fail: "Не получилось",
+    open: "открытая"
+  },
+  en: {
+    lead: "The lamp opened its own network. Join your home Wi-Fi, or stay on the lamp.",
+    scan: "Scan networks",
+    pass: "Wi-Fi password",
+    save: "Connect to this network",
+    directLead: "If the lamp should not join your home Wi-Fi, open its interface on this network.",
+    direct: "Connect directly to the lamp",
+    saved: "Saved. Join your home Wi-Fi and open http://",
+    directSaved: "Rebooting. Join the lamp network again and open http://192.168.4.1",
+    scanning: "Scanning…",
+    fail: "Request failed",
+    open: "open"
+  }
+};
+let lang = localStorage.getItem("lamp_lang") || "ru";
+const $ = (id) => document.getElementById(id);
+function t(k) { return dict[lang][k] || k; }
+function paint() {
+  $("lang").textContent = lang === "ru" ? "EN" : "RU";
+  $("lead").textContent = t("lead");
+  $("scan").textContent = t("scan");
+  $("lpass").textContent = t("pass");
+  $("save").textContent = t("save");
+  $("directLead").textContent = t("directLead");
+  $("direct").textContent = t("direct");
+  document.documentElement.lang = lang;
+}
+$("lang").onclick = () => { lang = lang === "ru" ? "en" : "ru"; localStorage.setItem("lamp_lang", lang); paint(); };
+async function post(url, body) {
+  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.err || "fail");
+  return data;
+}
+$("scan").onclick = async () => {
+  $("msg").textContent = t("scanning");
+  $("nets").innerHTML = "";
+  try {
+    const data = await (await fetch("/setup/scan")).json();
+    (data.nets || []).forEach((n) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = n.ssid + "  " + n.rssi + " dBm" + (n.open ? " · " + t("open") : "");
+      b.onclick = () => { $("ssid").value = n.ssid; };
+      $("nets").appendChild(b);
+    });
+    $("msg").textContent = "";
+  } catch (e) { $("msg").textContent = t("fail"); }
+};
+$("save").onclick = async () => {
+  try {
+    const data = await post("/setup/wifi", {ssid:$("ssid").value, pass:$("pass").value});
+    $("msg").textContent = t("saved") + (data.host || "lamp") + ".local";
+  } catch (e) { $("msg").textContent = t("fail"); }
+};
+$("direct").onclick = async () => {
+  try {
+    await post("/setup/direct", {});
+    $("msg").textContent = t("directSaved");
+  } catch (e) { $("msg").textContent = t("fail"); }
+};
+paint();
+</script>
+</body>
+</html>

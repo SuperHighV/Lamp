@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lamp</title>
+<style>
+:root { color-scheme: dark; --bg:#101218; --card:#1c2030; --fg:#eceae6; --muted:#9aa0ae; --acc:#e6a23c; --line:#32384c; }
+* { box-sizing: border-box; }
+body { margin:0; font:16px/1.4 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+header, main { max-width:680px; margin:0 auto; }
+header { display:flex; justify-content:space-between; gap:8px; align-items:center; padding:14px 16px 0; }
+h1 { font-size:20px; margin:0; }
+.sub { color:var(--muted); font-size:13px; }
+main { padding:12px 16px 40px; }
+.tabs { display:flex; gap:6px; overflow:auto; margin-bottom:12px; }
+.tabs button, button.ghost { background:#12141c; color:var(--fg); border:1px solid var(--line); }
+.tabs button.on { background:var(--acc); color:#1a1206; border-color:transparent; }
+.card { background:var(--card); border-radius:16px; padding:14px; margin-bottom:12px; }
+label { display:block; color:var(--muted); font-size:13px; margin:10px 0 4px; }
+input, select, button { width:100%; font-size:16px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#12141c; color:var(--fg); }
+input[type=range] { padding:8px 0; }
+input[type=color] { padding:4px; height:42px; }
+button.acc { background:var(--acc); color:#1a1206; font-weight:650; border:0; }
+.row { display:flex; gap:8px; }
+.row > * { flex:1; min-width:0; }
+.hidden { display:none !important; }
+#login { position:fixed; inset:0; background:rgba(8,9,12,.92); display:flex; align-items:center; justify-content:center; padding:16px; z-index:5; }
+#login .card { width:min(420px, 100%); }
+.presets button, .nets button { margin-top:8px; text-align:left; }
+.grid { display:grid; gap:2px; overflow:auto; max-height:280px; }
+.cell { font:10px/18px ui-monospace,monospace; text-align:center; background:#12141c; min-width:22px; color:var(--muted); }
+.days { display:flex; flex-wrap:wrap; gap:6px; }
+.days label { display:flex; gap:4px; align-items:center; margin:0; color:var(--fg); }
+.msg { color:var(--muted); min-height:1.2em; }
+</style>
+</head>
+<body>
+<div id="login">
+<form class="card" id="loginForm">
+<h1>Lamp</h1>
+<label data-i="user"></label>
+<input id="user" autocomplete="username" value="Lamp_mx">
+<label data-i="pass"></label>
+<input id="password" type="password" autocomplete="current-password">
+<button class="acc" type="submit" data-i="enter"></button>
+<p id="loginErr" class="msg"></p>
+</form>
+</div>
+<header>
+<div><h1>Lamp</h1><div id="who" class="sub"></div></div>
+<div class="row" style="width:auto;flex:0">
+<button id="power" type="button" class="acc" style="width:auto"></button>
+<button id="lang" type="button" class="ghost" style="width:auto">EN</button>
+</div>
+</header>
+<main>
+<div class="tabs" id="tabs"></div>
+<section id="tab-light">
+<div class="card">
+<label data-i="bri"></label><input id="bri" type="range" min="1" max="255" value="128">
+<label data-i="fx"></label><select id="fx"></select>
+<label data-i="pal"></label><select id="pal"></select>
+<label data-i="sx"></label><input id="sx" type="range" min="0" max="255" value="128">
+<label data-i="ix"></label><input id="ix" type="range" min="0" max="255" value="128">
+<div class="row">
+<div><label data-i="c1"></label><input id="c1" type="color" value="#ffb450"></div>
+<div><label data-i="c2"></label><input id="c2" type="color" value="#ff2800"></div>
+<div><label data-i="c3"></label><input id="c3" type="color" value="#fff4dc"></div>
+</div>
+</div>
+<div class="card">
+<div class="row">
+<div><label data-i="sunMin"></label><input id="sunMin" type="number" min="1" max="60" value="15"></div>
+<div><label data-i="nightMin"></label><input id="nightMin" type="number" min="1" max="180" value="30"></div>
+</div>
+<div class="row" style="margin-top:10px">
+<button id="sunGo" type="button" class="acc" data-i="sunGo"></button>
+<button id="nightGo" type="button" class="ghost" data-i="nightGo"></button>
+</div>
+<button id="overlayStop" type="button" class="ghost" data-i="overlayStop"></button>
+</div>
+</section>
+<section id="tab-presets" class="hidden">
+<div class="card">
+<label data-i="presetName"></label>
+<input id="presetName" maxlength="19">
+<button id="presetSave" type="button" class="acc" data-i="presetSave"></button>
+<div id="presets" class="presets"></div>
+</div>
+<div class="card">
+<h2 data-i="palEdit" style="font-size:16px;margin:0"></h2>
+<label data-i="palSlot"></label><select id="palSlot"></select>
+<label data-i="palName"></label><input id="palName" maxlength="19">
+<div id="stops"></div>
+<button id="palSave" type="button" class="acc" data-i="save"></button>
+</div>
+</section>
+<section id="tab-time" class="hidden">
+<div class="card" id="sched"></div>
+<button id="schedSave" type="button" class="acc" data-i="save"></button>
+<p id="timeMsg" class="msg"></p>
+</section>
+<section id="tab-cfg" class="hidden">
+<div class="card">
+<label data-i="chip"></label><select id="chip"></select>
+<label data-i="order"></label><select id="order"></select>
+<label data-i="pin"></label><input id="pin" type="number" min="1" max="42" value="21">
+<p class="msg" data-i="pinHint"></p>
+<div class="row">
+<div><label data-i="w"></label><input id="w" type="number" min="1" max="512" value="16"></div>
+<div><label data-i="h"></label><input id="h" type="number" min="1" max="512" value="1"></div>
+</div>
+<label data-i="major"></label><select id="major"></select>
+<label data-i="corner"></label><select id="corner"></select>
+<label data-i="rot"></label><select id="rot"></select>
+<label class="days"><input id="serp" type="checkbox" checked> <span data-i="serp"></span></label>
+<label class="days"><input id="mirror" type="checkbox"> <span data-i="mirror"></span></label>
+<label data-i="white"></label><select id="white"></select>
+<div class="row">
+<div><label data-i="ma"></label><input id="ma" type="number" min="0" max="30000" value="1500"></div>
+<div><label data-i="tz"></label><input id="tz" type="number" min="-720" max="840" step="30" value="180"></div>
+</div>
+<button id="cfgSave" type="button" class="acc" data-i="save"></button>
+<button id="preview" type="button" class="ghost" data-i="preview"></button>
+<div id="map" class="grid"></div>
+<p id="cfgMsg" class="msg"></p>
+</div>
+<div class="card">
+<label data-i="ssid"></label><input id="ssid" autocomplete="off">
+<label data-i="wifiPass"></label><input id="wifiPass" type="password">
+<button id="wifiSave" type="button" class="acc" data-i="wifiSave"></button>
+<button id="wifiScan" type="button" class="ghost" data-i="scan"></button>
+<div id="nets"></div>
+<button id="goDirect" type="button" class="ghost" data-i="direct"></button>
+</div>
+<div class="card">
+<label data-i="newUser"></label><input id="newUser" autocomplete="off">
+<label data-i="newPass"></label><input id="newPass" type="password" autocomplete="new-password">
+<button id="authSave" type="button" class="acc" data-i="authSave"></button>
+<button id="reset" type="button" class="ghost" data-i="reset"></button>
+<p class="msg" data-i="resetHint"></p>
+</div>
+</section>
+<section id="tab-ota" class="hidden">
+<div class="card">
+<p class="msg" data-i="otaLead"></p>
+<input id="bin" type="file" accept=".bin">
+<button id="ota" type="button" class="acc" data-i="ota"></button>
+<p id="otaMsg" class="msg"></p>
+</div>
+</section>
+</main>
+<script>
+const dict = {
+  ru: {
+    user:"Имя", pass:"Пароль", enter:"Войти", badLogin:"Неверный логин или пароль",
+    on:"Вкл", off:"Выкл", bri:"Яркость", fx:"Эффект", pal:"Палитра", sx:"Скорость", ix:"Интенсивность",
+    c1:"Цвет 1", c2:"Цвет 2", c3:"Цвет 3", sunMin:"Рассвет, мин", nightMin:"Ночник, мин",
+    sunGo:"Запустить рассвет", nightGo:"Ночник", overlayStop:"Остановить рассвет и ночник",
+    presetName:"Имя пресета", presetSave:"Сохранить в слот", load:"Вызвать", del:"Удалить", empty:"пусто",
+    palEdit:"Своя палитра", palSlot:"Слот", palName:"Название", save:"Сохранить",
+    light:"Свет", presets:"Пресеты", time:"Время", cfg:"Настройки", otaTab:"Прошивка",
+    chip:"Чип", order:"Порядок цветов", pin:"GPIO данных", pinHint:"По умолчанию GPIO21. Нельзя: 0, 3, 19, 20, 26–32, 43–48.",
+    w:"Ширина", h:"Высота", major:"Обход", corner:"Первый светодиод", rot:"Поворот",
+    serp:"Змейка", mirror:"Зеркало слева направо", white:"Белый канал SK6812",
+    ma:"Лимит тока, мА (0 = без лимита)", tz:"Часовой пояс, минуты от UTC",
+    preview:"Показать номера", ssid:"SSID", wifiPass:"Пароль Wi-Fi", wifiSave:"Сменить Wi-Fi и перезагрузить",
+    scan:"Найти сети", direct:"Перейти в свою точку доступа", newUser:"Новый логин", newPass:"Новый пароль",
+    authSave:"Сменить доступ", reset:"Сбросить настройки лампы",
+    resetHint:"Сброс эффектов, матрицы, пресетов и палитр. Wi-Fi и пароль входа не трогает.",
+    otaLead:"Файл .bin с двумя слотами OTA. Настройки в NVS сохраняются.", ota:"Залить прошивку",
+    rows:"По строкам", cols:"По столбцам", autoW:"Выносить белый из RGB", rgbOnly:"Только RGB",
+    tl:"Слева сверху", tr:"Справа сверху", br:"Справа снизу", bl:"Слева снизу",
+    days:["Пн","Вт","Ср","Чт","Пт","Сб","Вс"], acts:["Выключить","Включить","Рассвет","Ночник"],
+    addSched:"Добавить пункт", schedDur:"Минуты", fail:"Ошибка", saved:"Сохранено",
+    fx_solid:"Один цвет", fx_gradient:"Градиент", fx_rainbow:"Радуга", fx_rainbow_run:"Бегущая радуга",
+    fx_wipe:"Заливка", fx_theater:"Бегущие огни", fx_breathe:"Дыхание", fx_meteor:"Метеор",
+    fx_plasma:"Плазма", fx_noise:"Шум Перлина", fx_twinkle:"Мерцание", fx_sparkle:"Искры",
+    fx_fire:"Огонь", fx_fire2d:"Огонь 2D", fx_fireworks:"Фейерверк", fx_confetti:"Конфетти",
+    fx_waves:"Волны", fx_ripple:"Круги", fx_comet:"Комета", fx_bpm:"Пульс",
+    pal_rainbow:"Радуга", pal_rainbow_stripe:"Полосы", pal_party:"Праздник", pal_ocean:"Океан",
+    pal_forest:"Лес", pal_lava:"Лава", pal_heat:"Жар", pal_cloud:"Облака", pal_sunset:"Закат",
+    pal_ice:"Лёд", pal_aurora:"Сияние", pal_candy:"Конфеты", pal_custom:"Своя"
+  },
+  en: {
+    user:"User", pass:"Password", enter:"Sign in", badLogin:"Wrong user or password",
+    on:"On", off:"Off", bri:"Brightness", fx:"Effect", pal:"Palette", sx:"Speed", ix:"Intensity",
+    c1:"Color 1", c2:"Color 2", c3:"Color 3", sunMin:"Sunrise, min", nightMin:"Nightlight, min",
+    sunGo:"Start sunrise", nightGo:"Nightlight", overlayStop:"Stop sunrise and nightlight",
+    presetName:"Preset name", presetSave:"Save into slot", load:"Recall", del:"Delete", empty:"empty",
+    palEdit:"Custom palette", palSlot:"Slot", palName:"Name", save:"Save",
+    light:"Light", presets:"Presets", time:"Time", cfg:"Settings", otaTab:"Firmware",
+    chip:"Chip", order:"Color order", pin:"Data GPIO", pinHint:"Default GPIO21. Forbidden: 0, 3, 19, 20, 26–32, 43–48.",
+    w:"Width", h:"Height", major:"Wiring", corner:"First LED", rot:"Rotation",
+    serp:"Serpentine", mirror:"Mirror left-right", white:"SK6812 white channel",
+    ma:"Current limit, mA (0 = none)", tz:"Timezone, minutes from UTC",
+    preview:"Show indexes", ssid:"SSID", wifiPass:"Wi-Fi password", wifiSave:"Change Wi-Fi and reboot",
+    scan:"Scan networks", direct:"Switch to the lamp access point", newUser:"New user", newPass:"New password",
+    authSave:"Change access", reset:"Reset lamp settings",
+    resetHint:"Resets effects, matrix, presets and palettes. Wi-Fi and the login stay.",
+    otaLead:"A .bin built for the two OTA slots. NVS settings are kept.", ota:"Upload firmware",
+    rows:"Along rows", cols:"Along columns", autoW:"Extract white from RGB", rgbOnly:"RGB only",
+    tl:"Top left", tr:"Top right", br:"Bottom right", bl:"Bottom left",
+    days:["Mon","Tue","Wed","Thu","Fri","Sat","Sun"], acts:["Off","On","Sunrise","Nightlight"],
+    addSched:"Add entry", schedDur:"Minutes", fail:"Failed", saved:"Saved",
+    fx_solid:"Solid", fx_gradient:"Gradient", fx_rainbow:"Rainbow", fx_rainbow_run:"Rainbow run",
+    fx_wipe:"Color wipe", fx_theater:"Theater chase", fx_breathe:"Breathe", fx_meteor:"Meteor",
+    fx_plasma:"Plasma", fx_noise:"Perlin noise", fx_twinkle:"Twinkle", fx_sparkle:"Sparkle",
+    fx_fire:"Fire", fx_fire2d:"Fire 2D", fx_fireworks:"Fireworks", fx_confetti:"Confetti",
+    fx_waves:"Waves", fx_ripple:"Ripple", fx_comet:"Comet", fx_bpm:"Pulse",
+    pal_rainbow:"Rainbow", pal_rainbow_stripe:"Stripes", pal_party:"Party", pal_ocean:"Ocean",
+    pal_forest:"Forest", pal_lava:"Lava", pal_heat:"Heat", pal_cloud:"Cloud", pal_sunset:"Sunset",
+    pal_ice:"Ice", pal_aurora:"Aurora", pal_candy:"Candy", pal_custom:"Custom"
+  }
+};
+const chips = ["WS2812B","WS2815","SK6812"];
+const orders = ["GRB","RGB","BGR","RBG","GBR","BRG","GRBW","RGBW","BGRW"];
+let lang = localStorage.getItem("lamp_lang") || "ru";
+let state = {on:false,bri:128,fx:0,pal:5,sx:128,ix:160,c1:[255,180,80],c2:[255,40,0],c3:[255,244,220]};
+let fxList = [], palList = [], presetList = [], sched = [], lock = {}, postTimer, poll, ws, wsUp = false, reconnect;
+const $ = (id) => document.getElementById(id);
+function t(k) { return dict[lang][k] || k; }
+function hex(c){return "#" + [c[0],c[1],c[2]].map((v)=>Number(v).toString(16).padStart(2,"0")).join("");}
+function rgb(hex){return [1,3,5].map((i)=>parseInt(hex.substr(i,2),16));}
+async function api(path, body) {
+  const opt = {};
+  if (body !== undefined) { opt.method = "POST"; opt.headers = {"Content-Type":"application/json"}; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401) { $("login").classList.remove("hidden"); throw new Error("auth"); }
+  if (!r.ok) throw new Error(data.err || "fail");
+  return data;
+}
+function paintText() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i]").forEach((el) => { el.textContent = t(el.dataset.i); });
+  $("lang").textContent = lang === "ru" ? "EN" : "RU";
+  $("power").textContent = state.on ? t("on") : t("off");
+  fillSelect($("chip"), chips.map((n,i)=>({id:i,label:n})), $("chip").value);
+  fillSelect($("order"), orders.map((n,i)=>({id:i,label:n})), $("order").value);
+  fillSelect($("major"), [{id:0,label:t("rows")},{id:1,label:t("cols")}], $("major").value);
+  fillSelect($("corner"), [t("tl"),t("tr"),t("br"),t("bl")].map((n,i)=>({id:i,label:n})), $("corner").value);
+  fillSelect($("rot"), [0,90,180,270].map((n,i)=>({id:i,label:n+"°"})), $("rot").value);
+  fillSelect($("white"), [{id:0,label:t("autoW")},{id:1,label:t("rgbOnly")}], $("white").value);
+  const tabs = [["light","light"],["presets","presets"],["time","time"],["cfg","cfg"],["ota","otaTab"]];
+  $("tabs").innerHTML = "";
+  tabs.forEach(([id,key]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = t(key);
+    b.className = $("tab-"+id).classList.contains("hidden") ? "" : "on";
+    b.onclick = () => showTab(id);
+    $("tabs").appendChild(b);
+  });
+  fillFx(); fillPal(); renderPresets(); renderSched();
+}
+function showTab(id) {
+  const ids = ["light","presets","time","cfg","ota"];
+  ids.forEach((n) => $("tab-"+n).classList.toggle("hidden", n !== id));
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.classList.toggle("on", ids[i] === id));
+}
+function fillSelect(sel, items, value) {
+  const v = value === undefined || value === "" ? sel.value : value;
+  sel.innerHTML = "";
+  items.forEach((it) => { const o = document.createElement("option"); o.value = it.id; o.textContent = it.label; sel.appendChild(o); });
+  if (v !== undefined && v !== "") sel.value = v;
+}
+function fillFx() {
+  fillSelect($("fx"), fxList.map((f)=>({id:f.id, label:t("fx_"+f.key)})), state.fx);
+}
+function fillPal() {
+  fillSelect($("pal"), palList.map((p)=>({id:p.id, label:p.custom ? (p.name || t("pal_custom")+" "+p.slot) : t("pal_"+p.key)})), state.pal);
+}
+function applyState(s) {
+  if (!s || s.err || s.on === undefined) return;
+  const langChanged = s.lang && s.lang !== lang;
+  state = Object.assign(state, s);
+  if (s.lang) { lang = s.lang; localStorage.setItem("lamp_lang", lang); }
+  if (!lock.bri && document.activeElement !== $("bri")) $("bri").value = s.bri;
+  if (!lock.sx && document.activeElement !== $("sx")) $("sx").value = s.sx;
+  if (!lock.ix && document.activeElement !== $("ix")) $("ix").value = s.ix;
+  if (s.c1 && document.activeElement !== $("c1")) $("c1").value = hex(s.c1);
+  if (s.c2 && document.activeElement !== $("c2")) $("c2").value = hex(s.c2);
+  if (s.c3 && document.activeElement !== $("c3")) $("c3").value = hex(s.c3);
+  if (s.sunrise_min && document.activeElement !== $("sunMin")) $("sunMin").value = s.sunrise_min;
+  if (s.night_min && document.activeElement !== $("nightMin")) $("nightMin").value = s.night_min;
+  $("who").textContent = (s.host || "") + (s.ip ? " · " + s.ip : "");
+  $("power").textContent = state.on ? t("on") : t("off");
+  if ($("fx").options.length && document.activeElement !== $("fx")) $("fx").value = state.fx;
+  if ($("pal").options.length && document.activeElement !== $("pal")) $("pal").value = state.pal;
+  if (langChanged) paintText();
+}
+function payload() {
+  return {on:!!state.on, bri:+$("bri").value, fx:+$("fx").value, pal:+$("pal").value, sx:+$("sx").value, ix:+$("ix").value,
+    c1:rgb($("c1").value), c2:rgb($("c2").value), c3:rgb($("c3").value), lang};
+}
+function schedulePost() { clearTimeout(postTimer); postTimer = setTimeout(() => api("/json/state", payload()).catch(()=>{}), 120); }
+function bindRange(id, key) {
+  $(id).addEventListener("input", () => { lock[key] = true; schedulePost(); });
+  $(id).addEventListener("change", () => { lock[key] = false; schedulePost(); });
+}
+function startPoll() {
+  if (poll) return;
+  poll = setInterval(() => api("/json/state").then(applyState).catch(()=>{}), 1500);
+}
+function stopPoll() { if (poll) clearInterval(poll); poll = null; }
+function connectWs() {
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  const url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
+  ws = new WebSocket(url);
+  const fail = setTimeout(() => { if (!wsUp) startPoll(); }, 2500);
+  ws.onopen = () => { wsUp = true; clearTimeout(fail); stopPoll(); };
+  ws.onmessage = (ev) => { try { applyState(JSON.parse(ev.data)); } catch (e) {} };
+  ws.onclose = () => { wsUp = false; startPoll(); clearTimeout(reconnect); reconnect = setTimeout(connectWs, 2000); };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+async function boot() {
+  applyState(await api("/json/state"));
+  fxList = await api("/json/effects");
+  palList = await api("/json/palettes");
+  presetList = await api("/json/presets");
+  const sch = await api("/json/sched");
+  sched = sch.items || [];
+  const cfg = await api("/json/config");
+  ["chip","order","pin","w","h","major","corner","rot","white","ma","tz"].forEach((k) => { if (cfg[k] !== undefined) $(k).value = cfg[k]; });
+  $("serp").checked = !!cfg.serp;
+  $("mirror").checked = !!cfg.mirror;
+  $("login").classList.add("hidden");
+  paintText();
+  connectWs();
+  api("/json/time", {unix:Math.floor(Date.now()/1000), off:-new Date().getTimezoneOffset()}).catch(()=>{});
+}
+$("loginForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const r = await fetch("/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({user:$("user").value, pass:$("password").value})});
+  if (!r.ok) { $("loginErr").textContent = t("badLogin"); return; }
+  $("loginErr").textContent = "";
+  boot().catch(() => { $("loginErr").textContent = t("fail"); });
+};
+$("lang").onclick = async () => {
+  lang = lang === "ru" ? "en" : "ru";
+  localStorage.setItem("lamp_lang", lang);
+  paintText();
+  api("/json/state", {lang}).catch(()=>{});
+};
+$("power").onclick = () => { state.on = !state.on; schedulePost(); paintText(); };
+["fx","pal","c1","c2","c3"].forEach((id) => $(id).addEventListener("change", schedulePost));
+bindRange("bri","bri"); bindRange("sx","sx"); bindRange("ix","ix");
+$("sunGo").onclick = () => api("/json/state", {sunrise:+$("sunMin").value}).then(applyState).catch(()=>{});
+$("nightGo").onclick = () => api("/json/state", {night:+$("nightMin").value}).then(applyState).catch(()=>{});
+$("overlayStop").onclick = () => api("/json/state", {sunrise:0, night:0}).then(applyState).catch(()=>{});
+function renderPresets() {
+  const box = $("presets"); box.innerHTML = "";
+  presetList.forEach((p) => {
+    const row = document.createElement("div"); row.className = "row";
+    const b = document.createElement("button"); b.type = "button"; b.className = "ghost";
+    b.textContent = (p.used ? p.name : t("empty")) + " · " + t("load");
+    b.disabled = !p.used;
+    b.onclick = async () => { presetList = await api("/json/preset", {id:p.id, load:true}); const s = await api("/json/state"); applyState(s); };
+    const d = document.createElement("button"); d.type = "button"; d.className = "ghost"; d.style.flex = "0 0 42%";
+    d.textContent = t("del");
+    d.onclick = async () => { presetList = await api("/json/preset", {id:p.id, delete:true}); renderPresets(); };
+    const s = document.createElement("button"); s.type = "button"; s.className = "ghost"; s.style.flex = "0 0 42%";
+    s.textContent = t("presetSave");
+    s.onclick = async () => {
+      presetList = await api("/json/preset", {id:p.id, save:true, name:$("presetName").value || p.name || ("P"+(p.id+1))});
+      renderPresets();
+    };
+    row.append(b); box.append(row);
+    const row2 = document.createElement("div"); row2.className = "row"; row2.append(s, d); box.append(row2);
+  });
+}
+$("presetSave").onclick = async () => {
+  const free = presetList.find((p) => !p.used) || presetList[0];
+  if (!free) return;
+  presetList = await api("/json/preset", {id:free.id, save:true, name:$("presetName").value || ("P"+(free.id+1))});
+  renderPresets();
+};
+function renderStops() {
+  const box = $("stops"); box.innerHTML = "";
+  for (let i = 0; i < 5; i++) {
+    const row = document.createElement("div"); row.className = "row";
+    const pos = document.createElement("input"); pos.type = "number"; pos.min = 0; pos.max = 255; pos.value = Math.round(i*255/4); pos.className = "stop-pos";
+    const col = document.createElement("input"); col.type = "color"; col.value = "#ffffff"; col.className = "stop-col";
+    row.append(pos, col); box.append(row);
+  }
+}
+function renderSched() {
+  const box = $("sched"); box.innerHTML = "";
+  sched.forEach((item, idx) => {
+    const card = document.createElement("div"); card.style.marginBottom = "12px";
+    const en = document.createElement("input"); en.type = "checkbox"; en.checked = !!item.en;
+    const h = document.createElement("input"); h.type = "number"; h.min = 0; h.max = 23; h.value = item.h || 0;
+    const m = document.createElement("input"); m.type = "number"; m.min = 0; m.max = 59; m.value = item.m || 0;
+    const act = document.createElement("select");
+    t("acts").forEach ? dict[lang].acts.forEach((name, i) => { const o = document.createElement("option"); o.value = i; o.textContent = name; act.appendChild(o); }) : null;
+    act.value = item.act || 0;
+    const dur = document.createElement("input"); dur.type = "number"; dur.min = 1; dur.max = 180; dur.value = item.dur || 15;
+    const days = document.createElement("div"); days.className = "days";
+    dict[lang].days.forEach((name, bit) => {
+      const lab = document.createElement("label");
+      const c = document.createElement("input"); c.type = "checkbox"; c.checked = item.days ? !!(item.days & (1<<bit)) : true;
+      lab.append(c, document.createTextNode(name)); days.append(lab);
+    });
+    const top = document.createElement("div"); top.className = "row"; top.append(h, m, act, dur);
+    const rm = document.createElement("button"); rm.type = "button"; rm.className = "ghost"; rm.textContent = t("del");
+    rm.onclick = () => { sched.splice(idx, 1); renderSched(); };
+    card.append(en, top, days, rm);
+    const sync = () => {
+      let mask = 0; days.querySelectorAll("input").forEach((c, bit) => { if (c.checked) mask |= 1<<bit; });
+      sched[idx] = {en:en.checked, h:+h.value, m:+m.value, act:+act.value, dur:+dur.value, days:mask};
+    };
+    card.querySelectorAll("input,select").forEach((el) => el.addEventListener("change", sync));
+    box.append(card);
+  });
+  if (sched.length < 8) {
+    const add = document.createElement("button"); add.type = "button"; add.className = "ghost"; add.textContent = t("addSched");
+    add.onclick = () => { sched.push({en:1,h:21,m:0,act:3,days:127,dur:30}); renderSched(); };
+    box.append(add);
+  }
+}
+$("schedSave").onclick = async () => {
+  try { const data = await api("/json/sched", {items:sched}); sched = data.items || []; $("timeMsg").textContent = t("saved"); renderSched(); }
+  catch (e) { $("timeMsg").textContent = t("fail"); }
+};
+for (let i = 0; i < 16; i++) { const o = document.createElement("option"); o.value = i; o.textContent = String(i+1); $("palSlot").appendChild(o); }
+renderStops();
+$("palSave").onclick = async () => {
+  const stops = [...document.querySelectorAll("#stops .row")].map((row) => {
+    const c = rgb(row.querySelector(".stop-col").value);
+    return {p:+row.querySelector(".stop-pos").value, r:c[0], g:c[1], b:c[2]};
+  });
+  palList = await api("/json/palette", {id:+$("palSlot").value, name:$("palName").value || "palette", stops});
+  fillPal();
+};
+function cfgBody() {
+  return {chip:+$("chip").value, order:+$("order").value, pin:+$("pin").value, w:+$("w").value, h:+$("h").value,
+    major:+$("major").value, serp:$("serp").checked?1:0, corner:+$("corner").value, rot:+$("rot").value,
+    mirror:$("mirror").checked?1:0, white:+$("white").value, ma:+$("ma").value, tz:+$("tz").value};
+}
+$("cfgSave").onclick = async () => {
+  try { const cfg = await api("/json/config", cfgBody()); $("cfgMsg").textContent = t("saved"); if (cfg.maLed) {} }
+  catch (e) { $("cfgMsg").textContent = t("fail"); }
+};
+$("preview").onclick = async () => {
+  const c = cfgBody();
+  const q = new URLSearchParams({w:c.w,h:c.h,major:c.major,serp:c.serp,corner:c.corner,rot:c.rot,mirror:c.mirror});
+  const data = await api("/json/map?" + q.toString());
+  const box = $("map");
+  box.innerHTML = "";
+  if (!data.idx) { $("cfgMsg").textContent = t("fail"); return; }
+  box.style.gridTemplateColumns = "repeat(" + data.w + ", 22px)";
+  data.idx.forEach((n) => { const d = document.createElement("div"); d.className = "cell"; d.textContent = n; box.append(d); });
+};
+$("wifiScan").onclick = async () => {
+  $("nets").innerHTML = "";
+  const data = await api("/json/wifi/scan");
+  (data.nets || []).forEach((n) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "ghost";
+    b.textContent = n.ssid + " " + n.rssi;
+    b.onclick = () => { $("ssid").value = n.ssid; };
+    $("nets").append(b);
+  });
+};
+$("wifiSave").onclick = async () => { try { await api("/json/wifi", {mode:"sta", ssid:$("ssid").value, pass:$("wifiPass").value}); $("cfgMsg").textContent = t("saved"); } catch (e) { $("cfgMsg").textContent = t("fail"); } };
+$("goDirect").onclick = async () => { try { await api("/json/wifi", {mode:"direct"}); } catch (e) { $("cfgMsg").textContent = t("fail"); } };
+$("authSave").onclick = async () => { try { await api("/json/auth", {user:$("newUser").value, pass:$("newPass").value}); $("cfgMsg").textContent = t("saved"); } catch (e) { $("cfgMsg").textContent = t("fail"); } };
+$("reset").onclick = async () => { if (!confirm(t("reset"))) return; try { await api("/json/reset", {}); location.reload(); } catch (e) { $("cfgMsg").textContent = t("fail"); } };
+$("ota").onclick = () => {
+  const file = $("bin").files[0];
+  if (!file) return;
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/update");
+  xhr.setRequestHeader("Content-Type", "application/octet-stream");
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) $("otaMsg").textContent = Math.round(e.loaded / e.total * 100) + "%"; };
+  xhr.onload = () => { $("otaMsg").textContent = xhr.status === 200 ? t("saved") : t("fail"); };
+  xhr.onerror = () => { $("otaMsg").textContent = t("fail"); };
+  xhr.send(file);
+};
+paintText();
+boot().catch(() => { $("login").classList.remove("hidden"); paintText(); });
+</script>
+</body>
+</html>
