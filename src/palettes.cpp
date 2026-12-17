@@ -7,7 +7,7 @@ struct BuiltinPal {
 };
 
 static const BuiltinPal kBuiltin[12] = {
-    {"rainbow", 7, {{0, 255, 0, 0}, {42, 255, 160, 0}, {84, 255, 255, 0}, {126, 0, 255, 0}, {168, 0, 180, 255}, {210, 80, 0, 255}, {255, 255, 0, 80}}},
+    {"rainbow", 6, {{0, 255, 0, 0}, {42, 255, 140, 0}, {85, 255, 255, 0}, {128, 0, 255, 0}, {170, 0, 90, 255}, {213, 160, 0, 255}}},
     {"rainbow_stripe", 8, {{0, 255, 0, 0}, {32, 255, 0, 0}, {40, 0, 255, 0}, {72, 0, 255, 0}, {80, 0, 0, 255}, {112, 0, 0, 255}, {128, 255, 255, 0}, {255, 255, 0, 0}}},
     {"party", 5, {{0, 255, 0, 80}, {64, 0, 255, 180}, {128, 80, 0, 255}, {192, 255, 40, 0}, {255, 255, 0, 160}}},
     {"ocean", 4, {{0, 0, 20, 40}, {80, 0, 80, 140}, {160, 0, 160, 180}, {255, 180, 255, 255}}},
@@ -40,18 +40,21 @@ static uint8_t lerp8(uint8_t a, uint8_t b, uint8_t t) {
 
 RGB paletteColor(const PaletteView& pal, uint8_t index) {
     if (pal.count == 0) return RGB{0, 0, 0};
-    if (pal.count == 1 || index <= pal.stops[0].pos) {
-        return RGB{pal.stops[0].r, pal.stops[0].g, pal.stops[0].b};
-    }
+    if (pal.count == 1) return RGB{pal.stops[0].r, pal.stops[0].g, pal.stops[0].b};
     for (uint8_t i = 0; i + 1 < pal.count; i++) {
         const PalStop& a = pal.stops[i];
         const PalStop& b = pal.stops[i + 1];
-        if (index <= b.pos) {
+        if (index >= a.pos && index <= b.pos) {
             uint8_t span = (uint8_t)(b.pos - a.pos);
             uint8_t t = span ? (uint8_t)((uint16_t)(index - a.pos) * 255 / span) : 0;
             return RGB{lerp8(a.r, b.r, t), lerp8(a.g, b.g, t), lerp8(a.b, b.b, t)};
         }
     }
+    const PalStop& first = pal.stops[0];
     const PalStop& last = pal.stops[pal.count - 1];
-    return RGB{last.r, last.g, last.b};
+    uint16_t span = (uint16_t)(256 - last.pos + first.pos);
+    if (span == 0) return RGB{first.r, first.g, first.b};
+    uint16_t dist = index >= last.pos ? (uint16_t)(index - last.pos) : (uint16_t)(256 - last.pos + index);
+    uint8_t t = (uint8_t)(dist * 255 / span);
+    return RGB{lerp8(last.r, first.r, t), lerp8(last.g, first.g, t), lerp8(last.b, first.b, t)};
 }

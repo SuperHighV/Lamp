@@ -79,6 +79,16 @@ RGB lerpRgb(RGB a, RGB b, uint16_t t) {
     };
 }
 
+RGB hueRgb(uint8_t hue) {
+    if (hue < 85) return RGB{(uint8_t)(255 - hue * 3), (uint8_t)(hue * 3), 0};
+    if (hue < 170) {
+        hue = (uint8_t)(hue - 85);
+        return RGB{0, (uint8_t)(255 - hue * 3), (uint8_t)(hue * 3)};
+    }
+    hue = (uint8_t)(hue - 170);
+    return RGB{(uint8_t)(hue * 3), 0, (uint8_t)(255 - hue * 3)};
+}
+
 RGB pal(const FxSnap& s, uint8_t index) { return paletteColor(s.pal, index); }
 
 void plot(const FxSnap& s, RGB* px, int n, int vx, int vy, RGB c) {
@@ -127,8 +137,8 @@ void fxRainbow(const FxSnap& s, RGB* px, int n, int vw, int vh, bool run) {
     if (total < 1) return;
     uint8_t shift = run ? (uint8_t)(animMs / 8) : (uint8_t)(animMs / 40);
     for (int i = 0; i < total; i++) {
-        uint8_t idx = (uint8_t)(i * 255 / total + shift);
-        plot(s, px, n, i % vw, i / vw, pal(s, idx));
+        uint8_t hue = (uint8_t)(i * 256 / total + shift);
+        plot(s, px, n, i % vw, i / vw, hueRgb(hue));
     }
 }
 

@@ -464,7 +464,7 @@ void wsJob(void* arg) {
     frame.type = HTTPD_WS_TYPE_TEXT;
     frame.payload = reinterpret_cast<uint8_t*>(job->data);
     frame.len = job->len;
-    esp_err_t err = httpd_ws_send_data(server, job->fd, &frame);
+    esp_err_t err = httpd_ws_send_frame_async(server, job->fd, &frame);
     if (err != ESP_OK && wsMu) {
         xSemaphoreTake(wsMu, portMAX_DELAY);
         wsDropLocked(job->fd);
